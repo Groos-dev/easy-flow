@@ -2540,13 +2540,17 @@ export const messages = {
     "en": "Review is running; findings are pending.",
     "zh": "评审正在执行，结论待生成。"
   },
-  "{0}\n\n## Dispositions\n\nThe original coding session appends finding IDs, dispositions, and verification evidence here.": {
-    "en": "{0}\n\n## Dispositions\n\nThe original coding session appends finding IDs, dispositions, and verification evidence here.",
-    "zh": "{0}\n\n## 处理结果\n\n由原 coding 会话逐条追加问题编号、处理结论和验证证据。"
+  "The original coding session appends finding IDs, dispositions, and verification evidence here.": {
+    "en": "The original coding session appends finding IDs, dispositions, and verification evidence here.",
+    "zh": "由原 coding 会话逐条追加问题编号、处理结论和验证证据。"
   },
-  "## Execution failed\n\n{0}\n\nNo valid review conclusions were obtained in this round.": {
-    "en": "## Execution failed\n\n{0}\n\nNo valid review conclusions were obtained in this round.",
-    "zh": "## 执行失败\n\n{0}\n\n本轮未取得有效评审结论。"
+  "Keep conclusion headings at level 3 or deeper; each round is a level-2 section.": {
+    "en": "Keep conclusion headings at level 3 or deeper; each round is a level-2 section.",
+    "zh": "结论内的标题从三级开始；每轮本身是二级章节。"
+  },
+  "### Execution failed\n\n{0}\n\nNo valid review conclusions were obtained in this round.": {
+    "en": "### Execution failed\n\n{0}\n\nNo valid review conclusions were obtained in this round.",
+    "zh": "### 执行失败\n\n{0}\n\n本轮未取得有效评审结论。"
   },
   "Rollout event: {0}": {
     "en": "Rollout event: {0}",

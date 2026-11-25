@@ -7,9 +7,25 @@ import { test, type TestContext } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
 import { BoardDatabase } from '../server/db.ts'
 import { createProjectDir, createRequirementDir } from '../server/convention.ts'
-import { parseFrontmatter } from '../server/markdown.ts'
 import { AppServer } from '../server/codex.ts'
 import { reviewWorktree } from '../server/review.ts'
+
+function rounds(text: string) {
+  const headings = [...text.matchAll(/^## Round (\d+) · (Review|Recheck) · (\S+)$/gm)]
+  return headings.map((heading, index) => {
+    const start = heading.index! + heading[0].length
+    const end = index + 1 < headings.length ? headings[index + 1].index! : text.length
+    const block = text.slice(start, end)
+    const meta: Record<string, string> = {}
+    for (const line of block.split('\n')) {
+      const match = /^- (\w+):\s*(.*)$/.exec(line.trim())
+      if (match) meta[match[1]] = match[2]
+    }
+    return { round: Number(heading[1]), kind: heading[2], worktree: heading[3], meta }
+  })
+}
+
+const reviewPath = (f: { req: { dir: string } }) => join(f.req.dir, 'docs/review/review.md')
 
 function fixture(t: TestContext) {
   const dir = mkdtempSync(join(tmpdir(), 'easy-flow-review-'))
@@ -133,12 +149,14 @@ test('评审通过真实 CLI 带入需求、文档和完整改动范围，报告
   const output = JSON.parse(result.stdout)
   assert.equal(output.ok, true)
   assert.equal(output.sessionId, 'review-session-1')
-  assert.equal(output.reportPath, join(f.req.dir, 'docs/review/01-review.md'))
+  assert.equal(output.reportPath, reviewPath(f))
+  assert.equal(output.logPath, reviewPath(f))
   const report = readFileSync(output.reportPath, 'utf8')
-  assert.equal(parseFrontmatter(report).data.status, 'completed')
-  assert.equal(parseFrontmatter(report).data.base, f.base)
+  const [round] = rounds(report)
+  assert.equal(round.meta.status, 'completed')
+  assert.equal(round.meta.base, f.base)
   assert.match(report, /F-1 \[high\]/)
-  assert.match(report, /处理结果/)
+  assert.match(report, /### Dispositions/)
   assert.match(readFileSync(output.logPath, 'utf8'), /turn\/completed/)
   const { args, prompt, start, name } = JSON.parse(readFileSync(f.capture, 'utf8'))
   assert.equal(args[0], 'app-server')
@@ -157,7 +175,7 @@ test('评审通过真实 CLI 带入需求、文档和完整改动范围，报告
   assert.equal(db.listSessions(f.req.id)[0].session, 'review-session-1')
   assert.equal(db.byId(f.req.id)?.status, 'clarification')
   db.syncProjects()
-  assert.ok(db.byId(f.req.id)?.docs.some((doc) => doc.name === 'docs/review/01-review.md'))
+  assert.ok(db.byId(f.req.id)?.docs.some((doc) => doc.name === 'docs/review/review.md'))
   db.close()
 })
 
@@ -174,13 +192,17 @@ test('连续复查复用首次评审会话，保留报告、基线与处理记�
   assert.equal(second.status, 0, second.stderr || second.stdout)
   const output = JSON.parse(second.stdout)
   assert.equal(output.sessionId, JSON.parse(first.stdout).sessionId)
-  assert.equal(output.reportPath, join(f.req.dir, 'docs/review/02-recheck.md'))
-  assert.equal(parseFrontmatter(readFileSync(output.reportPath, 'utf8')).data.base, f.base)
-  assert.equal(readFileSync(original, 'utf8'), handled)
+  assert.equal(output.reportPath, original)
+  const all = rounds(readFileSync(output.reportPath, 'utf8'))
+  assert.equal(all.length, 2)
+  assert.equal(all[1].kind, 'Recheck')
+  assert.equal(all[1].meta.base, f.base)
+  assert.match(readFileSync(original, 'utf8'), /F-1：已修复/)
   assert.match(JSON.parse(readFileSync(f.capture, 'utf8')).prompt, /F-1：已修复/)
   const third = f.cli(['review', 'wt-test', '--recheck', output.reportPath, '--json'])
   assert.equal(third.status, 0, third.stderr || third.stdout)
   assert.equal(JSON.parse(third.stdout).sessionId, output.sessionId)
+  assert.equal(rounds(readFileSync(original, 'utf8')).length, 3)
   const capture = JSON.parse(readFileSync(f.capture, 'utf8'))
   assert.equal(capture.start, undefined)
   assert.equal(capture.resume.threadId, output.sessionId)
@@ -202,9 +224,12 @@ test('缺少会话或恢复失败时终止复查并保留原会话标识', (t) =
   const result = JSON.parse(failed.stdout)
   assert.match(result.error, /session unavailable/)
   assert.equal(result.sessionId, sessionId)
-  assert.equal(parseFrontmatter(readFileSync(result.reportPath, 'utf8')).data.status, 'failed')
+  const latest = rounds(readFileSync(result.reportPath, 'utf8'))
+  assert.equal(latest[latest.length - 1].meta.status, 'failed')
   assert.equal(JSON.parse(readFileSync(f.stateFile, 'utf8')).created, 1)
-  writeFileSync(reportPath, readFileSync(reportPath, 'utf8').replace(`session: ${sessionId}`, 'session: '))
+  const text = readFileSync(reportPath, 'utf8')
+  const at = text.lastIndexOf(`- session: ${sessionId}`)
+  writeFileSync(reportPath, `${text.slice(0, at)}- session: ${text.slice(at + `- session: ${sessionId}`.length)}`)
   assert.equal(f.cli(['review', 'wt-test', '--recheck', reportPath, '--json']).status, 1)
   assert.equal(JSON.parse(readFileSync(f.stateFile, 'utf8')).created, 1)
 })
@@ -217,10 +242,11 @@ test('显式基线和复查基线即使不是 HEAD 的祖先也保持原值', (t
   const first = f.cli(['review', 'wt-test', '--base', selected, '--json'])
   assert.equal(first.status, 0, first.stderr || first.stdout)
   const original = JSON.parse(first.stdout).reportPath
-  assert.equal(parseFrontmatter(readFileSync(original, 'utf8')).data.base, selected)
+  assert.equal(rounds(readFileSync(original, 'utf8'))[0].meta.base, selected)
   const second = f.cli(['review', 'wt-test', '--recheck', original, '--json'])
   assert.equal(second.status, 0, second.stderr || second.stdout)
-  assert.equal(parseFrontmatter(readFileSync(JSON.parse(second.stdout).reportPath, 'utf8')).data.base, selected)
+  const all = rounds(readFileSync(JSON.parse(second.stdout).reportPath, 'utf8'))
+  assert.equal(all[all.length - 1].meta.base, selected)
 })
 
 test('普通 review 重复调用、换基线与换模型始终复用绑定的会话', (t) => {
@@ -236,7 +262,8 @@ test('普通 review 重复调用、换基线与换模型始终复用绑定的会
     assert.equal(result.status, 0, result.stdout || result.stderr)
     const output = JSON.parse(result.stdout)
     assert.equal(output.sessionId, sessionId)
-    assert.equal(parseFrontmatter(readFileSync(output.reportPath, 'utf8')).data.session, sessionId)
+    const all = rounds(readFileSync(output.reportPath, 'utf8'))
+    assert.equal(all[all.length - 1].meta.session, sessionId)
   }
   assert.equal(JSON.parse(readFileSync(f.stateFile, 'utf8')).created, 1)
   const db = new BoardDatabase(f.data)
@@ -302,7 +329,9 @@ test('旧工作区认领最近的历史 reviewer，旧报告和后续报告都�
   assert.equal(adopted.status, 0, adopted.stdout || adopted.stderr)
   assert.equal(JSON.parse(adopted.stdout).sessionId, 'legacy-6')
   const latestReport = JSON.parse(adopted.stdout).reportPath
-  writeFileSync(latestReport, readFileSync(latestReport, 'utf8').replace('session: legacy-6', 'session: legacy-1'))
+  const adoptedText = readFileSync(latestReport, 'utf8')
+  assert.match(adoptedText, /## Round 07 · Review · wt-test/)
+  writeFileSync(latestReport, adoptedText.replace('- session: legacy-6', '- session: legacy-1'))
   const rechecked = f.cli(['review', 'wt-test', '--recheck', join(reviewDir, '01-review.md'), '--json'])
   assert.equal(rechecked.status, 0, rechecked.stdout || rechecked.stderr)
   assert.equal(JSON.parse(rechecked.stdout).sessionId, 'legacy-6')
@@ -320,7 +349,7 @@ test('已有报告却无法确定原会话时停止，工作区占用也不会�
   assert.equal(f.cli(['review', 'wt-test', '--json']).status, 1)
   assert.equal(existsSync(f.stateFile), false)
   rmSync(join(reviewDir, '01-review.md'))
-  writeFileSync(join(reviewDir, '.wt-test.lock'), `${process.pid}\n`)
+  writeFileSync(join(reviewDir, '.review.lock'), `${process.pid}\n`)
   assert.equal(f.cli(['review', 'wt-test', '--json']).status, 1)
   assert.equal(existsSync(f.stateFile), false)
 })
@@ -375,7 +404,7 @@ test('创建响应丢失后保持停止，避免重复创建 reviewer', (t) => {
   assert.equal(JSON.parse(readFileSync(f.stateFile, 'utf8')).created, 1)
 })
 
-test('同一需求的不同工作区并发时，各自保存完整报告', async (t) => {
+test('同一需求的不同工作区依次追加到同一个 review.md', async (t) => {
   const f = fixture(t)
   const otherPath = join(f.dir, 'other repo')
   f.git(f.main, 'worktree', 'add', '-b', 'other', otherPath)
@@ -383,35 +412,29 @@ test('同一需求的不同工作区并发时，各自保存完整报告', async
   const first = db.worktreeById('wt-test')!
   const second = db.addWorktree({ ...first, id: 'wt-other', branch: 'other', path: otherPath })
   let nextId = 0
-  let waiting = 0
-  let release!: () => void
-  const ready = new Promise<void>((resolve) => { release = resolve })
   t.mock.method(AppServer, 'start', async () => {
     const session = `parallel-${++nextId}`
     return {
       async call(method: string) { return method === 'thread/start' ? { thread: { id: session } } : {} },
-      async runTurn() {
-        if (++waiting === 2) release()
-        await ready
-        return `## 评审结论\n\n${session}`
-      },
+      async runTurn() { return `## 评审结论\n\n${session}` },
       close() {},
     } as unknown as AppServer
   })
   try {
-    const results = await Promise.all([first, second].map((worktree) => reviewWorktree({
-      worktree, requirementPath: f.req.dir, context: '需求上下文', title: '并发评审',
-      getSession: () => db.reviewSession(f.req.id, worktree.id),
-      onSessionResolved: (session) => db.bindReviewSession(f.req.id, worktree.id, session),
-    })))
-    assert.ok(results.every((result) => result.ok))
-    assert.notEqual(results[0].reportPath, results[1].reportPath)
-    for (const [i, result] of results.entries()) {
-      const text = readFileSync(result.reportPath, 'utf8')
-      assert.equal(parseFrontmatter(text).data.worktree, [first, second][i].id)
-      assert.match(text, new RegExp(result.sessionId))
+    const results = []
+    for (const worktree of [first, second]) {
+      results.push(await reviewWorktree({
+        worktree, requirementPath: f.req.dir, context: '需求上下文', title: '并发评审',
+        getSession: () => db.reviewSession(f.req.id, worktree.id),
+        onSessionResolved: (session) => db.bindReviewSession(f.req.id, worktree.id, session),
+      }))
     }
-    assert.equal(readdirSync(join(f.req.dir, 'docs/review')).filter((name) => name.endsWith('.md')).length, 2)
+    assert.ok(results.every((result) => result.ok))
+    assert.equal(results[0].reportPath, results[1].reportPath)
+    const all = rounds(readFileSync(results[0].reportPath, 'utf8'))
+    assert.deepEqual(all.map((round) => round.worktree), [first.id, second.id])
+    assert.deepEqual(all.map((round) => round.meta.session), results.map((result) => result.sessionId))
+    assert.equal(readdirSync(join(f.req.dir, 'docs/review')).filter((name) => name.endsWith('.md')).length, 1)
   } finally {
     db.close()
   }
@@ -425,10 +448,11 @@ for (const mode of ['fail', 'empty', 'missing', 'failed-turn']) {
     assert.equal(result.status, 1, result.stderr || result.stdout)
     const output = JSON.parse(result.stdout)
     assert.ok(output.error)
-    const reportPath = join(f.req.dir, 'docs/review/01-review.md')
+    const reportPath = reviewPath(f)
     const report = readFileSync(reportPath, 'utf8')
-    assert.equal(parseFrontmatter(report).data.status, 'failed')
-    assert.match(output.error, /01-review.md/)
+    const all = rounds(report)
+    assert.equal(all[all.length - 1].meta.status, 'failed')
+    assert.match(output.error, /review\.md/)
     if (mode === 'fail') assert.match(report, /7/)
     assert.ok(!readdirSync(join(f.req.dir, 'docs/review')).some((name) => name.endsWith('.tmp')))
   })

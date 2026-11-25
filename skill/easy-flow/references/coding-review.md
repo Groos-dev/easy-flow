@@ -19,8 +19,9 @@ Codex reviewer produces findings only. All coding clients use the same CLI entry
    and `logPath`. Correct execution conditions before retrying in the same bound
    reviewer session. If no valid report is available, label the review unverified.
 5. Verify each finding against the agreed scope. Make the smallest appropriate fix
-   and run relevant checks. Append a disposition for each finding to the report's
-   processing-results section: finding ID, change location, commands, and results.
+   and run relevant checks. Append a disposition for each finding to the latest
+   round's `### Dispositions` section in `docs/review/review.md`: finding ID, change
+   location, commands, and results.
    Preserve original findings. Explain rejected findings with evidence; ask the user
    about unresolved behavior, contract, or scope decisions.
 6. For high- or medium-severity findings, provide an executable reproducer: a test,
@@ -29,21 +30,23 @@ Codex reviewer produces findings only. All coding clients use the same CLI entry
 7. Confirm that the user has explicitly authorized this recheck. If authorization
    is pending, report the fixes and verification results, ask for confirmation, and
    wait. Once authorized, run
-   `easy-flow review <wt-id> --recheck <absolute-previous-report-path> --json`.
-   Wait and read the new report. It inherits the original baseline and reads earlier
+   `easy-flow review <wt-id> --recheck <absolute-path-to-docs/review/review.md> --json`.
+   Wait and read the new round. It inherits the original baseline and reads earlier
    findings and dispositions while resuming the workspace's bound reviewer session.
+   A legacy numbered report is still accepted.
 8. Continue fixing and verifying unresolved blocker/high findings. Follow step 7
    for each recheck. If the same issue remains open for two consecutive rounds,
    add an executable reproducer or seek a user decision before repeating unchanged
    work. Start a fresh review round without `--recheck` when the user adds a new
    review focus.
-9. Record remaining findings and unverified items in the latest report's
-   processing-results section. Hand over report paths, verification results, and
+9. Record remaining findings and unverified items in the latest round's
+   `### Dispositions` section. Hand over the report path, verification results, and
    decisions needed from the user. Then set the requirement to `Review`.
 
 Keep the requirement in Implementation during automated review and fixes. For
 multiple changed code workspaces, obtain a report for each; record each `wt-id`.
-Their reports share the requirement's incrementing round sequence.
+Their rounds append to the requirement's single `docs/review/review.md`, sharing its
+incrementing round sequence.
 
 ## Reviewer identity
 
@@ -56,9 +59,9 @@ session cannot be resumed; do not silently create a replacement.
 
 The CLI registers the reviewer under the same requirement. Its working directory
 and workspace roots point to the reviewed worktree. The reviewer is accessible in
-Codex Desktop history and through easy-flow's session links. Reports record the
-session ID; the binding determines identity, while the chosen report determines
-round content and baseline.
+Codex Desktop history and through easy-flow's session links. Each round records the
+session ID; the binding determines identity, while the chosen round determines
+content and baseline.
 
 Use the reviewer's configured findings criteria. A separate `self-codereview` skill,
 if available to the reviewer, can supply those criteria; the caller needs only the
@@ -66,17 +69,20 @@ easy-flow review CLI and the resulting report.
 
 ## Reports and execution details
 
-Reports and diagnostic logs live in the requirement's `docs/review/`, typically
-`01-review.md`, `02-recheck.md`, and subsequent incrementing rounds. Every attempt
-preserves a new report, including failures, which return a nonzero exit code.
-Use report findings as the repair handoff; tool output in logs is diagnostic evidence.
+Reports and diagnostic logs live in the requirement's `docs/review/review.md`. Each
+round appends a `## Round NN · Review|Recheck · <wt-id>` section with its conclusion,
+execution log, and `### Dispositions` section. Every attempt preserves a round,
+including failures, which return a nonzero exit code. Legacy numbered reports remain
+readable; new rounds no longer create them.
+Use report findings as the repair handoff; tool output in the execution log is
+diagnostic evidence.
 
 The default baseline is the merge base of the main checkout's HEAD and workspace
 HEAD. Review includes commits since that baseline, staged and unstaged changes,
 and untracked files. `--base` selects an explicit baseline and cannot be combined
 with `--recheck`.
 
-Only one review invocation may run per workspace. A lock records its PID; verify
+Only one review invocation may run per requirement. A lock records its PID; verify
 process state before addressing a stale lock. Do not launch duplicate invocations
 merely because the first exceeds a tool's wait window.
 

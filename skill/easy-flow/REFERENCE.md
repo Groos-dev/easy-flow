@@ -60,17 +60,17 @@ easy-flow review <wt-id> [--base <ref>] [--recheck <report-path>] [--model <mode
   Failure returns `error` and a nonzero exit code while preserving its report.
 - Defaults to the merge base of main-checkout HEAD and workspace HEAD, including
   committed, staged, unstaged, and untracked changes after that point.
-- `--recheck` accepts a successful or failed report from the same workspace with a
-  session ID. It reads dispositions and inherits the baseline. It is mutually
-  exclusive with `--base`.
+- `--recheck` accepts `docs/review/review.md` (or a legacy numbered report) from the
+  same workspace with a session ID. It reads the latest finished round, inherits the
+  baseline, and reads dispositions. It is mutually exclusive with `--base`.
 - The database binds one reviewer to each requirement/workspace pair. Every call
   resumes that session. An older workspace adopts the latest matching historical
   reviewer; unresolved history or resume failure stops execution.
-- Only one invocation may run per workspace. Check the PID in its lock before
+- Only one invocation may run per requirement. Check the PID in its lock before
   addressing a stale lock.
 - The independent Codex reviewer runs read-only apart from saving review artifacts.
-  The caller waits, reads the report, makes fixes, and rechecks. Each round creates
-  a new numbered report and diagnostic log in `docs/review/`.
+  The caller waits, reads the report, makes fixes, and rechecks. Each round appends
+  a section with its conclusion and execution log to `docs/review/review.md`.
 
 Read [the complete review workflow](references/coding-review.md) before execution.
 
