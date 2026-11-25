@@ -1,10 +1,17 @@
 import { t as tr } from '../src/shared/i18n.ts'
-import { RequirementStatus, SessionAnalysisState, normalizeRequirementStatus } from '../src/shared/domain.ts'
+import { AgentId, RequirementStatus, SessionAnalysisState, normalizeRequirementStatus } from '../src/shared/domain.ts'
 /**
  * 建表与老库升级。跟 BoardDatabase 分开放，是为了让"表长什么样"独立成一份
  * 可以直接读的 DDL，而不是埋在 800 行查询代码的开头。
  */
 import type { DatabaseSync } from 'node:sqlite'
+
+const REVIEW_BINDING_SCHEMA = `
+CREATE TABLE IF NOT EXISTS review_binding (
+  req_id  TEXT NOT NULL PRIMARY KEY,
+  session TEXT NOT NULL
+);
+`
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS project (
@@ -108,12 +115,7 @@ CREATE TABLE IF NOT EXISTS session (
   PRIMARY KEY (agent, session)
 );
 
-CREATE TABLE IF NOT EXISTS review_binding (
-  req_id       TEXT NOT NULL,
-  worktree_id  TEXT NOT NULL REFERENCES worktree(id) ON DELETE CASCADE,
-  session      TEXT NOT NULL,
-  PRIMARY KEY (req_id, worktree_id)
-);
+${REVIEW_BINDING_SCHEMA}
 
 /*
  * tag：标签词表。需求标签只归库，不写进 requirement.md。
@@ -256,6 +258,7 @@ function migrate(db: DatabaseSync): void {
   migrateLinkItems(db)
   // 会话角色（review 会话）已下掉：老库里那列没有读者了，删掉
   dropIfExists('session', 'role')
+  migrateReviewBindings(db)
   addIfMissing('session_state', 'action_text', `action_text TEXT NOT NULL DEFAULT ''`)
   addIfMissing('session_state', 'action_called_at', 'action_called_at INTEGER NOT NULL DEFAULT 0')
   addIfMissing('session_state', 'detail_message', 'detail_message TEXT')
@@ -269,6 +272,34 @@ function migrate(db: DatabaseSync): void {
 export function applySchema(db: DatabaseSync): void {
   db.exec(SCHEMA)
   migrate(db)
+}
+
+function migrateReviewBindings(db: DatabaseSync): void {
+  const legacyColumn = db.prepare("SELECT 1 FROM pragma_table_info('review_binding') WHERE name = 'worktree_id'")
+  if (!legacyColumn.get()) return
+
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    if (legacyColumn.get()) {
+      db.exec(`
+        ALTER TABLE review_binding RENAME TO review_binding_legacy;
+        ${REVIEW_BINDING_SCHEMA}
+        INSERT INTO review_binding (req_id, session)
+        SELECT req_id, session FROM (
+          SELECT b.req_id, b.session, ROW_NUMBER() OVER (
+            PARTITION BY b.req_id ORDER BY s.updated DESC, b.rowid DESC
+          ) AS position
+          FROM review_binding_legacy b
+          LEFT JOIN session s ON s.req_id = b.req_id AND s.agent = '${AgentId.Codex}' AND s.session = b.session
+        ) WHERE position = 1;
+        DROP TABLE review_binding_legacy;
+      `)
+    }
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
 }
 
 /**

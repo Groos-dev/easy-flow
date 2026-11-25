@@ -185,36 +185,23 @@ async function runReview(input: ReviewInput, reviewDir: string) {
   let sessionId = input.getSession() ?? ''
   if (!sessionId) {
     let hasUnresolvedHistory = false
-    const history = [
-      ...rounds.map((round) => ({
-        number: round.number,
-        worktree: round.worktree,
-        session: round.session,
-        status: round.status,
-        creationRequested: round.creationRequested,
-        report: undefined as LegacyReport | undefined,
-      })),
-      ...legacy.map((report) => ({
-        number: report.number,
-        worktree: report.worktree,
-        session: report.session,
-        status: report.status,
-        creationRequested: report.creationRequested,
-        report,
-      })),
-    ].sort((a, b) => b.number - a.number)
+    const history = [...rounds, ...legacy].sort((a, b) => b.number - a.number)
     for (const entry of history) {
-      if (entry.report && (!entry.report.requirement || !entry.report.worktree)) {
-        throw new Error(tr("Review report is missing ownership: {0}", [entry.report.path]))
+      if ('path' in entry) {
+        if (!entry.requirement || !entry.worktree) {
+          throw new Error(tr("Review report is missing ownership: {0}", [entry.path]))
+        }
+        if (entry.requirement !== worktree.requirementId) continue
       }
-      if (entry.worktree !== worktree.id) continue
       if (entry.session) {
         sessionId = entry.session
         break
       }
       if (entry.status !== SessionState.Failed || entry.creationRequested !== 'false') hasUnresolvedHistory = true
     }
-    if (!sessionId && hasUnresolvedHistory) throw new Error(tr("Cannot determine the existing reviewer for {0}", [worktree.id]))
+    if (!sessionId && hasUnresolvedHistory) {
+      throw new Error(tr("Cannot determine the existing reviewer for {0}", [worktree.requirementId]))
+    }
   }
   const existingSessionId = sessionId
   if (sessionId) input.onSessionResolved(sessionId)

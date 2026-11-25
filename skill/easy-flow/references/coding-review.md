@@ -32,7 +32,7 @@ Codex reviewer produces findings only. All coding clients use the same CLI entry
    wait. Once authorized, run
    `easy-flow review <wt-id> --recheck <absolute-path-to-docs/review/review.md> --json`.
    Wait and read the new round. It inherits the original baseline and reads earlier
-   findings and dispositions while resuming the workspace's bound reviewer session.
+   findings and dispositions for that workspace while resuming the requirement's reviewer session.
    A legacy numbered report is still accepted.
 8. Continue fixing and verifying unresolved blocker/high findings. Follow step 7
    for each recheck. If the same issue remains open for two consecutive rounds,
@@ -50,18 +50,18 @@ incrementing round sequence.
 
 ## Reviewer identity
 
-Each requirement/workspace pair has one reviewer session persisted in the database.
-All ordinary reviews, model changes, baseline changes, retries, and rechecks resume
-it. For an older workspace without a binding, the CLI adopts the reviewer from the
-latest matching report. It creates a new session only when neither a binding nor
-reviewer history exists. Stop if history cannot identify the reviewer or the bound
-session cannot be resumed; do not silently create a replacement.
+Each requirement has one reviewer session persisted in the database. All ordinary
+reviews, model and baseline changes, retries, and rechecks reuse it across the
+requirement's workspaces. On upgrade, the most recently used reviewer among the
+existing bindings becomes the requirement's reviewer. Without a binding, the CLI
+looks for the latest reviewer in the requirement's reports. It creates a new
+session only when neither a binding nor reviewer history exists. Stop if history
+cannot identify the reviewer or the bound session cannot be resumed.
 
-The CLI registers the reviewer under the same requirement. Its working directory
-and workspace roots point to the reviewed worktree. The reviewer is accessible in
-Codex Desktop history and through easy-flow's session links. Each round records the
-session ID; the binding determines identity, while the chosen round determines
-content and baseline.
+The CLI registers the reviewer under the requirement. Each round sets the working
+directory and workspace roots to the worktree passed on the command line, and
+records the shared session ID in the report. Open the reviewer from Codex Desktop
+history or the requirement's easy-flow session link.
 
 Use the reviewer's configured findings criteria. A separate `self-codereview` skill,
 if available to the reviewer, can supply those criteria; the caller needs only the

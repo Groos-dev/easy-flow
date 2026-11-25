@@ -534,7 +534,7 @@ function projectView(slug: string) {
 const ROOT_USAGE = tr("easy-flow: requirements, context, workspaces, and todos.\n\nUsage:\n  easy-flow context <id>                  Read requirement, workspace, or project context\n  easy-flow dir                           Locate data and configuration\n  easy-flow project new <slug>             Create a project\n  easy-flow req new|set|link|session …      Manage requirements and sessions\n  easy-flow req tag add|rm|set|ls …         Manage requirement tags\n  easy-flow taglist                        List existing tags and usage\n  easy-flow wt new|rm …                    Manage Git workspaces\n  easy-flow review <wt-id>                 Run an independent Codex review\n  easy-flow todo new|set|list|show …        Manage global todos\n\nOptions:\n  --lang en|zh    Output language (overrides saved preference and EASY_FLOW_LANG)\n  --json          Structured output, including errors\n  --help          Command help, e.g. easy-flow req new --help\n  --version       Print version")
 
 const USAGE = {
-  get review() { return tr("Usage: easy-flow review <wt-id> [--base <ref>] [--recheck <report-path>] [--model <model>] [--json]\n\nWait for an independent read-only Codex review. Reports and logs are saved under docs/review/.\nA requirement/workspace pair reuses one bound reviewer for ordinary reviews, baseline/model changes, retries, and rechecks.\nReview includes committed, staged, unstaged, and untracked changes since the baseline (default: merge base with main-checkout HEAD).\n--recheck inherits the baseline and reads dispositions from the previous successful or failed report; it cannot be combined with --base.\nSuccess means a report was obtained; read its findings. Failure exits 1 and preserves a diagnostic report.\nThe coding session waits without modifying code, then reads the report and addresses findings.") },
+  get review() { return tr("Usage: easy-flow review <wt-id> [--base <ref>] [--recheck <report-path>] [--model <model>] [--json]\n\nWait for an independent read-only Codex review. Reports and logs are saved under docs/review/.\nAll workspaces in a requirement reuse one bound reviewer for ordinary reviews, baseline/model changes, retries, and rechecks.\nReview includes committed, staged, unstaged, and untracked changes since the baseline (default: merge base with main-checkout HEAD).\n--recheck inherits the baseline and reads dispositions from the previous successful or failed report; it cannot be combined with --base.\nSuccess means a report was obtained; read its findings. Failure exits 1 and preserves a diagnostic report.\nThe coding session waits without modifying code, then reads the report and addresses findings.") },
   get context() { return tr("Usage: easy-flow context <id> [--json]\n\nAccepts req-… (requirement), wt-… (workspace), or a project slug.\nPass the explicit ID from requirement.md or the workspace's identity document.") },
 
   get dir() { return tr("Usage: easy-flow dir [--json]\n\nPrint the configured data directory (<data>/<project>/<requirement>/).\nDo not hardcode this path. JSON also includes the config path and active project.") },
@@ -643,9 +643,9 @@ async function cmdReview(argv: string[]): Promise<void> {
     base: str(values.base),
     recheck: str(values.recheck),
     model: str(values.model),
-    getSession: () => board.reviewSession(req.id, worktree.id),
+    getSession: () => board.reviewSession(req.id),
     onSessionResolved(session) {
-      board.bindReviewSession(req.id, worktree.id, session)
+      board.bindReviewSession(req.id, session)
       board.addSession({
         requirementId: req.id, agent: AgentId.Codex, session,
         title,

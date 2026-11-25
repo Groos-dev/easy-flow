@@ -63,9 +63,10 @@ easy-flow review <wt-id> [--base <ref>] [--recheck <report-path>] [--model <mode
 - `--recheck` accepts `docs/review/review.md` (or a legacy numbered report) from the
   same workspace with a session ID. It reads the latest finished round, inherits the
   baseline, and reads dispositions. It is mutually exclusive with `--base`.
-- The database binds one reviewer to each requirement/workspace pair. Every call
-  resumes that session. An older workspace adopts the latest matching historical
-  reviewer; unresolved history or resume failure stops execution.
+- The database binds one reviewer to each requirement. Every call for its
+  workspaces resumes that session. An unbound requirement adopts the reviewer
+  from its latest report with a session. Unresolved history or resume failure
+  stops execution.
 - Only one invocation may run per requirement. Check the PID in its lock before
   addressing a stale lock.
 - The independent Codex reviewer runs read-only apart from saving review artifacts.

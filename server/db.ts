@@ -1357,17 +1357,17 @@ export class BoardDatabase {
     return this.db.prepare('DELETE FROM worktree WHERE id = ?').run(id).changes > 0
   }
 
-  reviewSession(requirementId: string, worktreeId: string): string | undefined {
-    const row = this.db.prepare('SELECT session FROM review_binding WHERE req_id = ? AND worktree_id = ?')
-      .get(requirementId, worktreeId) as { session: string } | undefined
+  reviewSession(requirementId: string): string | undefined {
+    const row = this.db.prepare('SELECT session FROM review_binding WHERE req_id = ?')
+      .get(requirementId) as { session: string } | undefined
     return row?.session
   }
 
-  bindReviewSession(requirementId: string, worktreeId: string, session: string): void {
-    this.db.prepare(`INSERT INTO review_binding (req_id, worktree_id, session) VALUES (?, ?, ?)
-      ON CONFLICT(req_id, worktree_id) DO NOTHING`).run(requirementId, worktreeId, session)
-    if (this.reviewSession(requirementId, worktreeId) !== session) {
-      throw new Error(tr("Reviewer is already bound for worktree {0}", [worktreeId]))
+  bindReviewSession(requirementId: string, session: string): void {
+    this.db.prepare(`INSERT INTO review_binding (req_id, session) VALUES (?, ?)
+      ON CONFLICT(req_id) DO NOTHING`).run(requirementId, session)
+    if (this.reviewSession(requirementId) !== session) {
+      throw new Error(tr("Reviewer is already bound for requirement {0}", [requirementId]))
     }
   }
 
