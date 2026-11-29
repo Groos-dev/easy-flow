@@ -1,7 +1,7 @@
 import { useLanguageSync, useLanguage } from '../lib/language'
 import { t as tr } from "../../../shared/i18n.ts"
 import { workspaceOpenHint, workspaceOpenNotice } from '../../../shared/agents.ts'
-import type { AgentId } from '../../../shared/domain.ts'
+import { AgentId } from '../../../shared/domain.ts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../lib/api'
@@ -46,19 +46,23 @@ export default function MiniApp() {
   const rowRefs = useRef(new Map<string, HTMLElement>())
   const keyMoved = useRef(false)
 
+  const applySessions = useCallback((snapshot: Session[]) => {
+    setSessions(previous => reuseRows(previous, snapshot, s => `${s.agent}:${s.session}`))
+  }, [])
+
   const load = useCallback(async () => {
     try {
       const [tree, sess] = await Promise.all([api.tree(), api.sessions()])
       const rows = tree.tree.flatMap(p => p.requirements.map(req => ({ req, projectName: p.name || p.slug })))
       setRows(previous => reuseRows(previous, rows, r => `${r.req.project}:${r.req.slug}`))
-      setSessions(previous => reuseRows(previous, sess.sessions, s => `${s.agent}:${s.session}`))
+      applySessions(sess.sessions)
       setError('')
     } catch (e) {
       setError((e as Error).message)
     } finally {
       setReady(true)
     }
-  }, [])
+  }, [applySessions])
 
   const refresh = useCallback(async () => {
     await load()
@@ -137,6 +141,14 @@ export default function MiniApp() {
     if (!miniSessionOpenable(session)) return
     setError('')
     setOpenNotice('')
+    const acknowledge = () => { void api.markSessionClicked(session.agent, session.session).catch(() => {}) }
+    const acknowledgeOnOpen = session.agent !== AgentId.Antigravity
+    if (!acknowledgeOnOpen) {
+      void api.markSessionClicked(session.agent, session.session)
+        .then(api.sessions)
+        .then(snapshot => applySessions(snapshot.sessions))
+        .catch(() => {})
+    }
     try {
       if (session.link) {
         if (window.easyFlow?.openExternal) await window.easyFlow.openExternal(session.link)
@@ -148,7 +160,7 @@ export default function MiniApp() {
         if (opened.manualWorkspaceSelection || notice) return
       }
       // 已查看登记失败不阻断打开会话。
-      void api.markSessionClicked(session.agent, session.session).catch(() => {})
+      if (acknowledgeOnOpen) acknowledge()
       window.easyFlow?.hidePanel?.()
     } catch (e) {
       setError((e as Error).message)

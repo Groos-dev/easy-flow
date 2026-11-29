@@ -1,5 +1,5 @@
 import { useLanguage } from '../lib/language'
-import { SessionState } from '../../../shared/domain.ts'
+import { AgentId, SessionState } from '../../../shared/domain.ts'
 import { t as tr } from "../../../shared/i18n.ts"
 import { memo, useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { api } from '../lib/api'
@@ -280,12 +280,17 @@ function PetSlot({ item, compact }: { item: PetItem; compact: boolean }) {
     if (!session.link && !canFocusWorkspace) return
     setOpenError('')
     setOpenNotice('')
+    const acknowledge = () => { void api.markSessionClicked(session.agent, session.session).catch(() => {}) }
+    const acknowledgeOnOpen = session.agent !== AgentId.Antigravity
+    // An Antigravity Pet click acknowledges the reminder even when CDP cannot navigate.
+    if (!acknowledgeOnOpen) acknowledge()
     if (session.link) {
-      const markOpened = () => { void api.markSessionClicked(session.agent, session.session).catch(() => {}) }
       if (window.easyFlow?.openExternal) {
-        void window.easyFlow.openExternal(session.link).then(markOpened)
+        void window.easyFlow.openExternal(session.link).then(() => { if (acknowledgeOnOpen) acknowledge() })
           .catch((error: Error) => setOpenError(error.message || tr("Could not open")))
-      } else if (window.open(session.link, '_blank')) markOpened()
+      } else if (window.open(session.link, '_blank')) {
+        if (acknowledgeOnOpen) acknowledge()
+      }
       else setOpenError(tr("Could not open"))
       return
     }
@@ -293,8 +298,7 @@ function PetSlot({ item, compact }: { item: PetItem; compact: boolean }) {
       .openSessionWorkspace(session.agent, session.session)
       .then(result => {
         setOpenNotice(workspaceOpenNotice(result))
-        if (result.manualWorkspaceSelection) return
-        void api.markSessionClicked(session.agent, session.session).catch(() => {})
+        if (acknowledgeOnOpen && !result.manualWorkspaceSelection) acknowledge()
       })
       .catch((error: Error) => setOpenError(error.message || tr("Could not open")))
   }
