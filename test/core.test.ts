@@ -130,7 +130,7 @@ describe('markdown 解析', () => {
     assert.equal(section(body, '不存在的标题'), '')
   })
 
-  test('readDocs 不跟随软链（仓库软链不应被索引）', () => {
+  test('readDocs 不跟随目录软链（仓库软链不应被索引）', () => {
     const dir = fresh((d) => {
       makeReq(d, 'p', 'r', '# r\n\n## 需求\n\nx', {
         docs: { 'docs/a.md': 'AAA' },
@@ -141,6 +141,44 @@ describe('markdown 解析', () => {
     const names = docs.map((x) => x.name)
     assert.ok(names.includes('docs/a.md'))
     assert.ok(!names.some((n) => n.startsWith('repo/')))
+  })
+
+  test('readDocs 跟随指向 md 文件的软链，断开的不收', () => {
+    const dir = fresh((d) => {
+      const req = makeReq(d, 'p', 'r', '# r', {
+        docs: { 'docs/a.md': 'AAA' },
+      })
+      const shared = join(d, 'shared')
+      mkdirSync(shared, { recursive: true })
+      writeFileSync(join(shared, 'linked.md'), 'LINKED', 'utf8')
+      writeFileSync(join(shared, 'doc.txt'), 'TXT', 'utf8')
+      symlinkSync(join(shared, 'linked.md'), join(req, 'script.md'))
+      symlinkSync(join(shared, 'doc.txt'), join(req, 'docs', 'not-md.txt'))
+      symlinkSync(join(shared, 'missing.md'), join(req, 'broken.md'))
+      symlinkSync(shared, join(req, 'docs', 'shared'))
+    })
+    const docs = readDocs(join(dir, 'p', 'r'))
+    const byName = new Map(docs.map((d) => [d.name, d.content]))
+    assert.equal(byName.get('script.md'), 'LINKED')
+    assert.ok(!byName.has('broken.md'))
+    assert.ok(!byName.has('docs/not-md.txt'))
+    assert.ok(!docs.some((d) => d.name.startsWith('docs/shared/')))
+  })
+
+  test('readDocs 目标文件改动后缓存失效', () => {
+    const dir = fresh((d) => {
+      const req = makeReq(d, 'p', 'r', '# r')
+      const shared = join(d, 'shared')
+      mkdirSync(shared, { recursive: true })
+      writeFileSync(join(shared, 'linked.md'), 'BEFORE', 'utf8')
+      symlinkSync(join(shared, 'linked.md'), join(req, 'script.md'))
+    })
+    const reqDir = join(dir, 'p', 'r')
+    const first = readDocs(reqDir)
+    writeFileSync(join(dir, 'shared', 'linked.md'), 'AFTER!', 'utf8')
+    utimesSync(join(dir, 'shared', 'linked.md'), new Date(), new Date(Date.now() + 5_000))
+    const second = readDocs(reqDir, first)
+    assert.equal(second.find((d) => d.name === 'script.md')?.content, 'AFTER!')
   })
 })
 
