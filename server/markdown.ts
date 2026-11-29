@@ -131,7 +131,9 @@ export interface DocFile {
  * 递归收集需求目录下所有 markdown。
  *
  * 排除三类：
- *   符号链接 —— 需求目录里的仓库软链指向整个代码仓，跟进去会把无关文档全索引进来
+ *   目录软链 —— 需求目录里的仓库/素材软链指向整棵代码仓或素材树，跟进去会把
+ *               无关文档全索引进来。指向单个 md 文件的软链仍然收（共享文档、
+ *               放在别处的稿件常这么挂）
  *   指令文件 —— AGENTS.md / CLAUDE.md 是约束 agent 的规则，不是需求内容，
  *               不管在哪一层都不收（只排根级那个是不够的）
  *   子需求目录 —— 它自己是一份需求，文件归它自己；下探会让父需求的标签栏里
@@ -148,7 +150,6 @@ export function readDocs(dir: string, previous: DocFile[] = []): DocFile[] {
       const rel = prefix ? `${prefix}/${entry}` : entry
       try {
         const lst = lstatSync(p)
-        if (lst.isSymbolicLink()) continue
         if (lst.isDirectory()) {
           if (!isRequirementDir(p)) walk(p, rel)
           continue
@@ -156,14 +157,19 @@ export function readDocs(dir: string, previous: DocFile[] = []): DocFile[] {
         if (!entry.endsWith('.md')) continue
         if (entry === 'AGENTS.md' || entry === 'CLAUDE.md') continue
 
+        // 软链只跟到单个文件为止：stat 会解开链接，指到目录、断链、成环都在这里出局。
+        // mtime/size 同样取目标文件的，目标内容改了缓存才能失效
+        const st = lst.isSymbolicLink() ? statSync(p) : lst
+        if (!st.isFile()) continue
+
         const cached = known.get(rel)
-        if (cached?.mtime === lst.mtimeMs && cached.bytes === lst.size) {
+        if (cached?.mtime === st.mtimeMs && cached.bytes === st.size) {
           out.push(cached)
           total += cached.content.length
           continue
         }
         const content = readFileSync(p, 'utf8').slice(0, MAX_DOC_CHARS)
-        out.push({ name: rel, content, mtime: lst.mtimeMs, bytes: lst.size })
+        out.push({ name: rel, content, mtime: st.mtimeMs, bytes: st.size })
         total += content.length
       } catch {
         /* 忽略读不到的条目 */
