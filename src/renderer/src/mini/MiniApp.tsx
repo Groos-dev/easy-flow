@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../lib/api'
 import { reuseRows } from '../lib/rows'
-import { isComposing, shortcut } from '../lib/keys'
+import { isComposing, shortcut, shortcutLabel } from '../lib/keys'
 import { AGENT_LABELS } from '../lib/labels'
 import {
   buildMiniBlocks, miniSearchTokens, miniSessionOpenable, miniTime, type MiniAction,
@@ -16,7 +16,7 @@ import { isEventState } from '../lib/threads'
 import { PET_LABEL } from '../lib/pets'
 import { useTheme } from '../lib/theme'
 import type { Requirement, Session } from '../lib/types'
-import { AgentIcon, ChevronIcon, GoIcon, LinkIcon, MergeIcon, SearchIcon } from '../components/icons'
+import { AgentIcon, ChevronIcon, GoIcon, LinkIcon, MergeIcon, PinIcon, SearchIcon } from '../components/icons'
 
 type NavItem = { key: string; kind: 'req'; project: string; slug: string } | MiniAction
 
@@ -40,11 +40,22 @@ export default function MiniApp() {
   const [error, setError] = useState('')
   const [openNotice, setOpenNotice] = useState('')
   const [ready, setReady] = useState(false)
+  const [pinned, setPinned] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const pointer = useRef({ x: -1, y: -1 })
   const syncedAt = useRef(0)
   const rowRefs = useRef(new Map<string, HTMLElement>())
   const keyMoved = useRef(false)
+  const panelPin = globalThis.window?.easyFlow?.panelPin
+
+  const updatePanelPin = useCallback(async (next?: boolean) => {
+    if (!panelPin) return
+    try {
+      setPinned(await panelPin(next))
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }, [panelPin])
 
   const applySessions = useCallback((snapshot: Session[]) => {
     setSessions(previous => reuseRows(previous, snapshot, s => `${s.agent}:${s.session}`))
@@ -89,6 +100,7 @@ export default function MiniApp() {
   useEffect(() => {
     void reloadTheme()
     void refresh()
+    void updatePanelPin()
     inputRef.current?.focus()
     const off = window.easyFlow?.onPanelShown?.(() => {
       void reloadTheme()
@@ -96,7 +108,7 @@ export default function MiniApp() {
       reset()
     })
     return () => off?.()
-  }, [reloadTheme, refresh, reset])
+  }, [reloadTheme, refresh, reset, updatePanelPin])
 
   const words = useMemo(() => miniSearchTokens(query), [query])
   const blocks = useMemo(
@@ -161,7 +173,7 @@ export default function MiniApp() {
       }
       // 已查看登记失败不阻断打开会话。
       if (acknowledgeOnOpen) acknowledge()
-      window.easyFlow?.hidePanel?.()
+      window.easyFlow?.hidePanel?.(true)
     } catch (e) {
       setError((e as Error).message)
     }
@@ -176,13 +188,13 @@ export default function MiniApp() {
     } else if (item.kind === 'session') void openSession(item.session)
     else {
       window.open(item.url, '_blank')
-      window.easyFlow?.hidePanel?.()
+      window.easyFlow?.hidePanel?.(true)
     }
   }
 
   function openDetail(project: string, slug: string) {
     void window.easyFlow?.openRequirement?.({ project, slug })
-    window.easyFlow?.hidePanel?.()
+    window.easyFlow?.hidePanel?.(true)
   }
 
   function close() {
@@ -194,6 +206,11 @@ export default function MiniApp() {
 
   function onKeyDown(e: React.KeyboardEvent) {
     if (isComposing(e.nativeEvent)) return
+    if (panelPin && shortcut(e, 'mini.pin')) {
+      e.preventDefault()
+      if (!e.repeat) void updatePanelPin(!pinned)
+      return
+    }
     if (shortcut(e, 'mini.open-detail')) {
       e.preventDefault()
       if (selected) openDetail(selected.project, selected.slug)
@@ -311,7 +328,20 @@ export default function MiniApp() {
 
   return (
     <div className="mini" onKeyDown={onKeyDown}>
-      <div className="mini-drag" />
+      <div className="mini-drag">
+        {panelPin && (
+          <button
+            type="button"
+            className="mini-window-pin"
+            aria-label={tr("Pin MiniPanel window")}
+            aria-pressed={pinned}
+            title={`${tr(pinned ? "Unpin MiniPanel window" : "Pin MiniPanel window")} (${shortcutLabel('mini.pin')})`}
+            onClick={() => void updatePanelPin(!pinned)}
+          >
+            <PinIcon size={14} />
+          </button>
+        )}
+      </div>
       <div className="mini-head">
         <div className="mini-search">
           <SearchIcon />
@@ -324,7 +354,6 @@ export default function MiniApp() {
             onChange={(e) => setQuery(e.target.value)}
             autoFocus
           />
-          <button type="button" className="mini-esc" aria-label={query ? tr("Clear search") : expanded ? tr("Collapse actions") : tr("Hide panel")} onClick={close}>esc</button>
         </div>
         <div className="mini-scope">
           <span>{words.length ? tr("Search results") : tr("Recent tasks")}</span>

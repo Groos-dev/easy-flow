@@ -1360,17 +1360,17 @@ export const messages = {
     "en": "Search requirements, projects…",
     "zh": "搜索需求、项目…"
   },
-  "Clear search": {
-    "en": "Clear search",
-    "zh": "清除搜索"
+  "Pin MiniPanel window": {
+    "en": "Pin MiniPanel window",
+    "zh": "固定 MiniPanel 窗口"
   },
-  "Collapse actions": {
-    "en": "Collapse actions",
-    "zh": "收起操作"
+  "Unpin MiniPanel window": {
+    "en": "Unpin MiniPanel window",
+    "zh": "取消固定 MiniPanel 窗口"
   },
-  "Hide panel": {
-    "en": "Hide panel",
-    "zh": "收起面板"
+  "Pin / unpin MiniPanel window": {
+    "en": "Pin / unpin MiniPanel window",
+    "zh": "固定 / 取消固定 MiniPanel 窗口"
   },
   "Search results": {
     "en": "Search results",

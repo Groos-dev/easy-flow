@@ -3184,11 +3184,38 @@ a.sess,
   outline-offset: 2px;
 }
 
-/* 没有标题栏，窗口只能靠顶部空白拖；搜索框标 no-drag，否则点不进输入框 */
 .mini-drag {
-  height: 16px;
   flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 16px;
+  padding: 0 4px;
   -webkit-app-region: drag;
+}
+
+.mini-window-pin {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  margin: 3px 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--mini-muted);
+  background: transparent;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.mini-window-pin:hover {
+  background: var(--card-hover);
+}
+
+.mini-window-pin[aria-pressed='true'] {
+  color: var(--mini-accent);
+  border-color: var(--mini-accent);
+  background: var(--accent-soft);
 }
 
 .mini-head {
@@ -3227,20 +3254,6 @@ a.sess,
 
 .mini-search input::placeholder {
   color: var(--mini-muted);
-}
-
-.mini-esc {
-  flex: none;
-  padding: 0 4px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  color: var(--mini-muted);
-  background: var(--bg);
-  min-height: 24px;
-  cursor: pointer;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10px;
-  line-height: 15px;
 }
 
 .mini-scope {
