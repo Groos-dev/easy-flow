@@ -169,7 +169,8 @@ function showPanel(): void {
 
 function togglePanel(): void {
   if (panel && !panel.isDestroyed() && panel.isVisible()) {
-    hidePanel()
+    if (panelPinned) panel.focus()
+    else hidePanel()
   } else {
     showPanel()
   }
