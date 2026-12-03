@@ -26,14 +26,17 @@ Codex reviewer produces findings only. All coding clients use the same CLI entry
 6. For high- or medium-severity findings, provide an executable reproducer: a test,
    script, or preview procedure. Code-path inspection alone is unverified. Run the
    same reproducer first during recheck.
-7. Run `easy-flow review <wt-id> --recheck <absolute-previous-report-path> --json`.
+7. Confirm that the user has explicitly authorized this recheck. If authorization
+   is pending, report the fixes and verification results, ask for confirmation, and
+   wait. Once authorized, run
+   `easy-flow review <wt-id> --recheck <absolute-previous-report-path> --json`.
    Wait and read the new report. It inherits the original baseline and reads earlier
    findings and dispositions while resuming the workspace's bound reviewer session.
-8. Continue until no blocker/high findings remain. One review, one fix pass, and one
-   recheck are a starting point, not a guaranteed limit. If the same issue remains
-   open for two consecutive rounds, add an executable reproducer or seek a user
-   decision before repeating unchanged work. Start a fresh review round without
-   `--recheck` when the user adds a new review focus.
+8. Continue fixing and verifying unresolved blocker/high findings. Follow step 7
+   for each recheck. If the same issue remains open for two consecutive rounds,
+   add an executable reproducer or seek a user decision before repeating unchanged
+   work. Start a fresh review round without `--recheck` when the user adds a new
+   review focus.
 9. Record remaining findings and unverified items in the latest report's
    processing-results section. Hand over report paths, verification results, and
    decisions needed from the user. Then set the requirement to `Review`.

@@ -88,10 +88,10 @@ Do not invent a workspace for documentation-only skill edits outside a Git check
 
 After implementing and verifying code, read
 [the coding review workflow](references/coding-review.md), run
-`easy-flow review <wt-id> --json`, wait, and read the report. Verify findings, fix
-confirmed in-scope defects, and recheck with
-`easy-flow review <wt-id> --recheck <previous-report-path> --json` until no
-blocker/high findings remain. A successful command means a report was produced,
+`easy-flow review <wt-id> --json`, wait, and read the report. Verify findings and
+fix confirmed in-scope defects. Use `--recheck` only when the user has explicitly
+authorized that recheck. Otherwise report that recheck is pending,
+ask for confirmation, and wait. A successful command means a report was produced,
 not that the changes passed review. Never silently replace a bound reviewer session.
 
 ### Closure and retrospectives
