@@ -28,21 +28,9 @@ export const messages = {
     "en": "Before sending, choose the Antigravity project containing {0}.",
     "zh": "发送前，请在 Antigravity 中选择包含 {0} 的项目。"
   },
-  "Antigravity is open. Select the conversation manually.": {
-    "en": "Antigravity is open. Select the conversation manually.",
-    "zh": "已打开 Antigravity，请手动选择对应会话。"
-  },
-  "To jump to the conversation, quit Antigravity and launch it with {0}.": {
-    "en": "To jump to the conversation, quit Antigravity and launch it with {0}.",
-    "zh": "要跳到指定会话，请先退出 Antigravity，再运行 {0} 启动。"
-  },
   "Review the prefilled prompt in Antigravity and send it when ready.": {
     "en": "Review the prefilled prompt in Antigravity and send it when ready.",
     "zh": "在 Antigravity 中确认预填的提示词，然后发送。"
-  },
-  "Open conversation {0} in Antigravity.": {
-    "en": "Open conversation {0} in Antigravity.",
-    "zh": "在 Antigravity 中打开会话 {0}。"
   },
   "{0} sessions need attention": {
     "en": "{0} sessions need attention",
@@ -1360,17 +1348,17 @@ export const messages = {
     "en": "Search requirements, projects…",
     "zh": "搜索需求、项目…"
   },
-  "Clear search": {
-    "en": "Clear search",
-    "zh": "清除搜索"
+  "Pin MiniPanel window": {
+    "en": "Pin MiniPanel window",
+    "zh": "固定 MiniPanel 窗口"
   },
-  "Collapse actions": {
-    "en": "Collapse actions",
-    "zh": "收起操作"
+  "Unpin MiniPanel window": {
+    "en": "Unpin MiniPanel window",
+    "zh": "取消固定 MiniPanel 窗口"
   },
-  "Hide panel": {
-    "en": "Hide panel",
-    "zh": "收起面板"
+  "Pin / unpin MiniPanel window": {
+    "en": "Pin / unpin MiniPanel window",
+    "zh": "固定 / 取消固定 MiniPanel 窗口"
   },
   "Search results": {
     "en": "Search results",
@@ -1704,9 +1692,9 @@ export const messages = {
     "en": "easy-flow: requirements, context, workspaces, and todos.\n\nUsage:\n  easy-flow context <id>                  Read requirement, workspace, or project context\n  easy-flow dir                           Locate data and configuration\n  easy-flow project new <slug>             Create a project\n  easy-flow req new|set|link|session …      Manage requirements and sessions\n  easy-flow req tag add|rm|set|ls …         Manage requirement tags\n  easy-flow taglist                        List existing tags and usage\n  easy-flow wt new|rm …                    Manage Git workspaces\n  easy-flow review <wt-id>                 Run an independent Codex review\n  easy-flow todo new|set|list|show …        Manage global todos\n\nOptions:\n  --lang en|zh    Output language (overrides saved preference and EASY_FLOW_LANG)\n  --json          Structured output, including errors\n  --help          Command help, e.g. easy-flow req new --help\n  --version       Print version",
     "zh": "easy-flow：需求看板命令行——终端里认路、建项目与需求、开工作区。\n\n用法：\n  easy-flow context <id>         取上下文（id ∈ req-… / wt-… / 项目标识）\n  easy-flow dir                  打印数据目录（需求都在哪）\n  easy-flow project new <slug>   新建项目\n  easy-flow req new|set|link|session …  新建需求 / 改状态优先级 / 追加链接 / 登记 agent 会话\n  easy-flow req tag add|rm|set|ls …  给需求打标签 / 摘标签 / 换标签 / 看标签\n  easy-flow taglist              现有标签与引用次数（打标前先看）\n  easy-flow wt new|rm …          开 / 删工作区（git worktree）\n  easy-flow review <wt-id>       独立 Codex 评审，报告保存到需求目录\n  easy-flow todo new|set|list …  全局待办：记一条 / 改状态 / 看待办\n\n选项：\n  --lang en|zh 单次命令的输出语言（优先于环境和已保存设置）\n  --json      输出 JSON（给脚本解析），出错也是 JSON\n  --help      每个命令都可跟：easy-flow req new --help\n  --version   版本号"
   },
-  "Usage: easy-flow review <wt-id> [--base <ref>] [--recheck <report-path>] [--model <model>] [--json]\n\nWait for an independent read-only Codex review. Reports and logs are saved under docs/review/.\nA requirement/workspace pair reuses one bound reviewer for ordinary reviews, baseline/model changes, retries, and rechecks.\nReview includes committed, staged, unstaged, and untracked changes since the baseline (default: merge base with main-checkout HEAD).\n--recheck inherits the baseline and reads dispositions from the previous successful or failed report; it cannot be combined with --base.\nSuccess means a report was obtained; read its findings. Failure exits 1 and preserves a diagnostic report.\nThe coding session waits without modifying code, then reads the report and addresses findings.": {
-    "en": "Usage: easy-flow review <wt-id> [--base <ref>] [--recheck <report-path>] [--model <model>] [--json]\n\nWait for an independent read-only Codex review. Reports and logs are saved under docs/review/.\nA requirement/workspace pair reuses one bound reviewer for ordinary reviews, baseline/model changes, retries, and rechecks.\nReview includes committed, staged, unstaged, and untracked changes since the baseline (default: merge base with main-checkout HEAD).\n--recheck inherits the baseline and reads dispositions from the previous successful or failed report; it cannot be combined with --base.\nSuccess means a report was obtained; read its findings. Failure exits 1 and preserves a diagnostic report.\nThe coding session waits without modifying code, then reads the report and addresses findings.",
-    "zh": "用法：easy-flow review <wt-id> [--base <ref>] [--recheck <报告路径>] [--model <模型>] [--json]\n\n等待独立 Codex 完成只读评审，结论保存到需求目录 docs/review/，返回报告与日志路径。\n同一需求和工作区固定一个 reviewer；普通 review、换基线、换模型、失败重试和复核均复用。\n范围含基线之后的提交、暂存、未暂存和未跟踪文件；--base 默认取主 checkout HEAD 的共同祖先。\n--recheck 读取同一工作区上一轮成功或失败报告的处理记录并沿用基线，不能同时指定 --base。\n执行成功表示已取得报告，是否需修复以报告正文为准；执行失败退出 1 并保留失败报告。\n原 coding 会话等待并读取报告后继续处理，评审期间暂停修改代码。"
+  "Usage: easy-flow review <wt-id> [--base <ref>] [--recheck <report-path>] [--model <model>] [--json]\n\nWait for an independent read-only Codex review. Reports and logs are saved under docs/review/.\nAll workspaces in a requirement reuse one bound reviewer for ordinary reviews, baseline/model changes, retries, and rechecks.\nReview includes committed, staged, unstaged, and untracked changes since the baseline (default: merge base with main-checkout HEAD).\n--recheck inherits the baseline and reads dispositions from the previous successful or failed report; it cannot be combined with --base.\nSuccess means a report was obtained; read its findings. Failure exits 1 and preserves a diagnostic report.\nThe coding session waits without modifying code, then reads the report and addresses findings.": {
+    "en": "Usage: easy-flow review <wt-id> [--base <ref>] [--recheck <report-path>] [--model <model>] [--json]\n\nWait for an independent read-only Codex review. Reports and logs are saved under docs/review/.\nAll workspaces in a requirement reuse one bound reviewer for ordinary reviews, baseline/model changes, retries, and rechecks.\nReview includes committed, staged, unstaged, and untracked changes since the baseline (default: merge base with main-checkout HEAD).\n--recheck inherits the baseline and reads dispositions from the previous successful or failed report; it cannot be combined with --base.\nSuccess means a report was obtained; read its findings. Failure exits 1 and preserves a diagnostic report.\nThe coding session waits without modifying code, then reads the report and addresses findings.",
+    "zh": "用法：easy-flow review <wt-id> [--base <ref>] [--recheck <报告路径>] [--model <模型>] [--json]\n\n等待独立 Codex 完成只读评审，结论保存到需求目录 docs/review/，返回报告与日志路径。\n同一需求下的所有工作区共享一个 reviewer，普通 review、换基线、换模型、失败重试和复核均复用。\n范围含基线之后的提交、暂存、未暂存和未跟踪文件；--base 默认取主 checkout HEAD 的共同祖先。\n--recheck 读取同一工作区上一轮成功或失败报告的处理记录并沿用基线，不能同时指定 --base。\n执行成功表示已取得报告，是否需修复以报告正文为准；执行失败退出 1 并保留失败报告。\n原 coding 会话等待并读取报告后继续处理，评审期间暂停修改代码。"
   },
   "Usage: easy-flow context <id> [--json]\n\nAccepts req-… (requirement), wt-… (workspace), or a project slug.\nPass the explicit ID from requirement.md or the workspace's identity document.": {
     "en": "Usage: easy-flow context <id> [--json]\n\nAccepts req-… (requirement), wt-… (workspace), or a project slug.\nPass the explicit ID from requirement.md or the workspace's identity document.",
@@ -2540,13 +2528,17 @@ export const messages = {
     "en": "Review is running; findings are pending.",
     "zh": "评审正在执行，结论待生成。"
   },
-  "{0}\n\n## Dispositions\n\nThe original coding session appends finding IDs, dispositions, and verification evidence here.": {
-    "en": "{0}\n\n## Dispositions\n\nThe original coding session appends finding IDs, dispositions, and verification evidence here.",
-    "zh": "{0}\n\n## 处理结果\n\n由原 coding 会话逐条追加问题编号、处理结论和验证证据。"
+  "The original coding session appends finding IDs, dispositions, and verification evidence here.": {
+    "en": "The original coding session appends finding IDs, dispositions, and verification evidence here.",
+    "zh": "由原 coding 会话逐条追加问题编号、处理结论和验证证据。"
   },
-  "## Execution failed\n\n{0}\n\nNo valid review conclusions were obtained in this round.": {
-    "en": "## Execution failed\n\n{0}\n\nNo valid review conclusions were obtained in this round.",
-    "zh": "## 执行失败\n\n{0}\n\n本轮未取得有效评审结论。"
+  "Keep conclusion headings at level 3 or deeper; each round is a level-2 section.": {
+    "en": "Keep conclusion headings at level 3 or deeper; each round is a level-2 section.",
+    "zh": "结论内的标题从三级开始；每轮本身是二级章节。"
+  },
+  "### Execution failed\n\n{0}\n\nNo valid review conclusions were obtained in this round.": {
+    "en": "### Execution failed\n\n{0}\n\nNo valid review conclusions were obtained in this round.",
+    "zh": "### 执行失败\n\n{0}\n\n本轮未取得有效评审结论。"
   },
   "Rollout event: {0}": {
     "en": "Rollout event: {0}",
@@ -3000,9 +2992,9 @@ export const messages = {
     "en": "At most {0} tags per requirement",
     "zh": "每条需求最多 {0} 个标签"
   },
-  "Reviewer is already bound for worktree {0}": {
-    "en": "Reviewer is already bound for worktree {0}",
-    "zh": "工作区 {0} 已绑定评审会话"
+  "Reviewer is already bound for requirement {0}": {
+    "en": "Reviewer is already bound for requirement {0}",
+    "zh": "需求 {0} 已绑定评审会话"
   },
   "Unknown agent: {0}. Valid: {1}": {
     "en": "Unknown agent: {0}. Valid: {1}",
@@ -3427,6 +3419,10 @@ export const messages = {
   "Open Antigravity to find the conversation manually; original workspace: {0}.": {
     "en": "Open Antigravity to find the conversation manually; original workspace: {0}.",
     "zh": "打开 Antigravity 后手动查找对应对话；原工作区：{0}。"
+  },
+  "Open Antigravity and find this conversation manually.": {
+    "en": "Open Antigravity and find this conversation manually.",
+    "zh": "打开 Antigravity 后手动查找对应对话。"
   },
   "This agent has no session deep link. {0}": {
     "en": "This agent has no session deep link. {0}",

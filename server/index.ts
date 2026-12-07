@@ -47,7 +47,6 @@ import './launch-codex.ts'
 import './launch-chengxiaobang.ts'
 import './launch-cursor.ts'
 import './launch-antigravity.ts'
-import { openAntigravityConversation } from './antigravity-navigation.ts'
 import {
   allowOrigin,
   json,
@@ -540,8 +539,7 @@ export function createBoardApp({ dataDir, port = DEFAULT_PORT, onAttention, onLa
         if (!manualWorkspaceSelection && !found.cwd) throw new Error(tr("Session has no cwd"))
         if (!manualWorkspaceSelection && !workspaceExists) throw new Error(tr("Directory no longer exists: {0}", [found.cwd]))
         await openMac(workspaceOpenArgs(agent, found.cwd))
-        const navigation = manualWorkspaceSelection ? await openAntigravityConversation(found.session) : undefined
-        json(req, res, 200, { ok: true, path: found.cwd, manualWorkspaceSelection: manualWorkspaceSelection && navigation !== 'opened', workspaceExists, navigation })
+        json(req, res, 200, { ok: true, path: found.cwd, manualWorkspaceSelection, workspaceExists })
         return
       }
 

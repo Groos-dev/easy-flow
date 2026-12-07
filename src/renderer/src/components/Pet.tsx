@@ -282,7 +282,7 @@ function PetSlot({ item, compact }: { item: PetItem; compact: boolean }) {
     setOpenNotice('')
     const acknowledge = () => { void api.markSessionClicked(session.agent, session.session).catch(() => {}) }
     const acknowledgeOnOpen = session.agent !== AgentId.Antigravity
-    // An Antigravity Pet click acknowledges the reminder even when CDP cannot navigate.
+    // Clicking an Antigravity Pet clears attention immediately.
     if (!acknowledgeOnOpen) acknowledge()
     if (session.link) {
       if (window.easyFlow?.openExternal) {
@@ -298,7 +298,7 @@ function PetSlot({ item, compact }: { item: PetItem; compact: boolean }) {
       .openSessionWorkspace(session.agent, session.session)
       .then(result => {
         setOpenNotice(workspaceOpenNotice(result))
-        if (acknowledgeOnOpen && !result.manualWorkspaceSelection) acknowledge()
+        if (acknowledgeOnOpen) acknowledge()
       })
       .catch((error: Error) => setOpenError(error.message || tr("Could not open")))
   }

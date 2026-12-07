@@ -147,6 +147,7 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: 'mini.activate', context: 'mini', keys: ['Return'], get label() { return tr("Open selected item") } },
   { id: 'mini.open-detail', context: 'mini', keys: ['CommandOrControl+Return'], get label() { return tr("Open requirement details") } },
   { id: 'mini.nth', context: 'mini', keys: TABS, get label() { return tr("Open requirement details for card N") }, display: '⌘1..9' },
+  { id: 'mini.pin', context: 'mini', keys: ['CommandOrControl+Shift+P'], get label() { return tr("Pin / unpin MiniPanel window") } },
   { id: 'mini.close', context: 'mini', keys: ['Escape'], get label() { return tr("Clear filter / collapse / close panel") } },
 
   // ------------------------------------------------------------ 导图

@@ -116,7 +116,7 @@ remaining acceptance criteria separately, even when the CLI mentions it.
 | Deliverable, acceptance, repositories | `requirement.md`; preserve template headings used by the application |
 | Motivation, constraints, decisions | `context.md` |
 | Design, research, implementation evidence | `docs/<short-name>/`; workspace `design/` points here |
-| Review reports and responses | `docs/review/` |
+| Review reports and responses | `docs/review/review.md` |
 | Session-analysis conclusions | `docs/retro/` |
 | Links to tasks, PRs/MRs, designs, documents, monitoring, screenshots | `easy-flow req link <req-id> "<label>=<https-url>" --json` |
 | Current agent session | `easy-flow req session add <req-id> --agent <agent> --title "<work>"` |

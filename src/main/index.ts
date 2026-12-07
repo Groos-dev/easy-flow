@@ -28,6 +28,7 @@ const ICON = iconFile(app.isPackaged, process.resourcesPath, __dirname)
 let win: BrowserWindow | null = null
 // mini 面板窗（见下方 mini 面板段）
 let panel: BrowserWindow | null = null
+let panelPinned = false
 // 待主窗口渲染层取走的「打开需求」请求
 let pendingOpen: { project: string; slug: string } | null = null
 let boardServer: RunningBoardServer | null = null
@@ -80,8 +81,7 @@ function applyCsp(): void {
 // ---------------------------------------------------------------- mini 面板
 
 /**
- * mini 面板：launcher 式第二窗口。快捷键呼出、失焦即隐、隐藏不销毁——
- * 跨应用快速回到最近活跃需求的入口（设计见需求 mini-panel 的 design.md）。
+ * mini 面板用于在不同应用之间快速打开最近活跃的需求。
  */
 const PANEL_SIZE = { width: 420, height: 480 }
 
@@ -97,8 +97,8 @@ function savePanelPosition(): void {
 }
 
 // 拖动不一定有 'moved'，收起来之前再落一次
-function hidePanel(): void {
-  if (!panel || panel.isDestroyed()) return
+function hidePanel(automatic = false): void {
+  if (!panel || panel.isDestroyed() || (automatic && panelPinned)) return
   savePanelPosition()
   panel.hide()
 }
@@ -133,10 +133,10 @@ function createPanel(): void {
     return { action: 'deny' }
   })
 
-  // launcher 的关键：焦点一走就藏。隐藏不销毁，再呼秒开
-  panel.on('blur', () => hidePanel())
+  panel.on('blur', () => hidePanel(true))
   panel.on('closed', () => {
     panel = null
+    panelPinned = false
   })
   // 'moved' 在拖动落定后触发；程序化 setPosition 也会发，无害（存的就是当前值）
   panel.on('moved', savePanelPosition)
@@ -169,7 +169,8 @@ function showPanel(): void {
 
 function togglePanel(): void {
   if (panel && !panel.isDestroyed() && panel.isVisible()) {
-    hidePanel()
+    if (panelPinned) panel.focus()
+    else hidePanel()
   } else {
     showPanel()
   }
@@ -386,8 +387,12 @@ function registerIpc(): void {
     return openExternal(String(url))
   })
 
-  // mini 面板 Esc 到顶（没展开、没过滤词）时藏起自己
-  ipcMain.on('easy-flow:panel-hide', () => hidePanel())
+  ipcMain.handle('easy-flow:panel-pin', (event, pinned: unknown) => {
+    if (event.sender !== panel?.webContents) return false
+    if (typeof pinned === 'boolean') panelPinned = pinned
+    return panelPinned
+  })
+  ipcMain.on('easy-flow:panel-hide', (_event, automatic?: boolean) => hidePanel(automatic === true))
 }
 
 /**

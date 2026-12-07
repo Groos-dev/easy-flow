@@ -23,8 +23,8 @@ interface EasyFlowBridge {
   openWithMenu?: (payload: { path: string }) => Promise<string | null>
   // 打开外链；Codex 会话深链由主进程固定指定 bundle
   openExternal?: (url: string) => Promise<void>
-  // mini 面板：藏起自己
-  hidePanel?: () => void
+  panelPin?: (pinned?: boolean) => Promise<boolean>
+  hidePanel?: (automatic?: boolean) => void
   // 取走待打开的需求（主窗口刚重建时用）
   takePendingOpen?: () => Promise<{ project: string; slug: string } | null>
   // 平台标识（darwin / win32 / linux）

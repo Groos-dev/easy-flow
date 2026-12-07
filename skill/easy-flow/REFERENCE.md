@@ -60,17 +60,18 @@ easy-flow review <wt-id> [--base <ref>] [--recheck <report-path>] [--model <mode
   Failure returns `error` and a nonzero exit code while preserving its report.
 - Defaults to the merge base of main-checkout HEAD and workspace HEAD, including
   committed, staged, unstaged, and untracked changes after that point.
-- `--recheck` accepts a successful or failed report from the same workspace with a
-  session ID. It reads dispositions and inherits the baseline. It is mutually
-  exclusive with `--base`.
-- The database binds one reviewer to each requirement/workspace pair. Every call
-  resumes that session. An older workspace adopts the latest matching historical
-  reviewer; unresolved history or resume failure stops execution.
-- Only one invocation may run per workspace. Check the PID in its lock before
+- `--recheck` accepts `docs/review/review.md` (or a legacy numbered report) from the
+  same workspace with a session ID. It reads the latest finished round, inherits the
+  baseline, and reads dispositions. It is mutually exclusive with `--base`.
+- The database binds one reviewer to each requirement. Every call for its
+  workspaces resumes that session. An unbound requirement adopts the reviewer
+  from its latest report with a session. Unresolved history or resume failure
+  stops execution.
+- Only one invocation may run per requirement. Check the PID in its lock before
   addressing a stale lock.
 - The independent Codex reviewer runs read-only apart from saving review artifacts.
-  The caller waits, reads the report, makes fixes, and rechecks. Each round creates
-  a new numbered report and diagnostic log in `docs/review/`.
+  The caller waits, reads the report, makes fixes, and rechecks. Each round appends
+  a section with its conclusion and execution log to `docs/review/review.md`.
 
 Read [the complete review workflow](references/coding-review.md) before execution.
 
@@ -203,7 +204,7 @@ If `--id` is omitted, the command reads the current agent's environment:
 | `codex` | `CODEX_THREAD_ID` | `codex://threads/<id>` |
 | `cursor` | `CURSOR_CONVERSATION_ID` | No session-level deep link |
 | `chengxiaobang` | `CHENGXIAOBANG_SESSION_ID` | `chengxiaobang://session/<id>` |
-| `antigravity` | `ANTIGRAVITY_CONVERSATION_ID` | New conversations prefill the prompt and select the registered worktree via a matching single-folder Antigravity project. The first launch creates a folder-only project when needed. Requirements without a worktree omit the project parameter. A Pet opens its registered conversation in the local macOS App over CDP. To enable this for a run, quit Antigravity and start it with `open -a Antigravity --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=19242`. Without CDP the App opens for manual selection. |
+| `antigravity` | `ANTIGRAVITY_CONVERSATION_ID` | New conversations prefill the prompt and select the registered worktree via a matching single-folder Antigravity project. The first launch creates a folder-only project when needed. Requirements without a worktree omit the project parameter. Clicking a Pet focuses the local macOS App; finding the conversation remains manual. |
 
 Missing environment IDs cause an error; check the agent or pass the actual ID.
 Do not invent one. Example:

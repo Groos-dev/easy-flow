@@ -43,9 +43,10 @@ contextBridge.exposeInMainWorld('easyFlow', {
   // 打开外链；Codex 会话深链由主进程固定指定 bundle
   openExternal: (url: string): Promise<void> => ipcRenderer.invoke('easy-flow:open-external', url),
 
-  // mini 面板：藏起自己（Esc 到顶 / 点完跳转之后）
-  hidePanel: (): void => {
-    ipcRenderer.send('easy-flow:panel-hide')
+  panelPin: (pinned?: boolean): Promise<boolean> => ipcRenderer.invoke('easy-flow:panel-pin', pinned),
+
+  hidePanel: (automatic?: boolean): void => {
+    ipcRenderer.send('easy-flow:panel-hide', automatic)
   },
 
   // 取走待打开的需求（主窗口刚重建时事件会早于订阅，靠这一份兜底）
