@@ -28,21 +28,9 @@ export const messages = {
     "en": "Before sending, choose the Antigravity project containing {0}.",
     "zh": "发送前，请在 Antigravity 中选择包含 {0} 的项目。"
   },
-  "Antigravity is open. Select the conversation manually.": {
-    "en": "Antigravity is open. Select the conversation manually.",
-    "zh": "已打开 Antigravity，请手动选择对应会话。"
-  },
-  "To jump to the conversation, quit Antigravity and launch it with {0}.": {
-    "en": "To jump to the conversation, quit Antigravity and launch it with {0}.",
-    "zh": "要跳到指定会话，请先退出 Antigravity，再运行 {0} 启动。"
-  },
   "Review the prefilled prompt in Antigravity and send it when ready.": {
     "en": "Review the prefilled prompt in Antigravity and send it when ready.",
     "zh": "在 Antigravity 中确认预填的提示词，然后发送。"
-  },
-  "Open conversation {0} in Antigravity.": {
-    "en": "Open conversation {0} in Antigravity.",
-    "zh": "在 Antigravity 中打开会话 {0}。"
   },
   "{0} sessions need attention": {
     "en": "{0} sessions need attention",
@@ -3431,6 +3419,10 @@ export const messages = {
   "Open Antigravity to find the conversation manually; original workspace: {0}.": {
     "en": "Open Antigravity to find the conversation manually; original workspace: {0}.",
     "zh": "打开 Antigravity 后手动查找对应对话；原工作区：{0}。"
+  },
+  "Open Antigravity and find this conversation manually.": {
+    "en": "Open Antigravity and find this conversation manually.",
+    "zh": "打开 Antigravity 后手动查找对应对话。"
   },
   "This agent has no session deep link. {0}": {
     "en": "This agent has no session deep link. {0}",

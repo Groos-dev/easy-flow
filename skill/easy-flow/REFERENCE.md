@@ -204,7 +204,7 @@ If `--id` is omitted, the command reads the current agent's environment:
 | `codex` | `CODEX_THREAD_ID` | `codex://threads/<id>` |
 | `cursor` | `CURSOR_CONVERSATION_ID` | No session-level deep link |
 | `chengxiaobang` | `CHENGXIAOBANG_SESSION_ID` | `chengxiaobang://session/<id>` |
-| `antigravity` | `ANTIGRAVITY_CONVERSATION_ID` | New conversations prefill the prompt and select the registered worktree via a matching single-folder Antigravity project. The first launch creates a folder-only project when needed. Requirements without a worktree omit the project parameter. A Pet opens its registered conversation in the local macOS App over CDP. To enable this for a run, quit Antigravity and start it with `open -a Antigravity --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=19242`. Without CDP the App opens for manual selection. |
+| `antigravity` | `ANTIGRAVITY_CONVERSATION_ID` | New conversations prefill the prompt and select the registered worktree via a matching single-folder Antigravity project. The first launch creates a folder-only project when needed. Requirements without a worktree omit the project parameter. Clicking a Pet focuses the local macOS App; finding the conversation remains manual. |
 
 Missing environment IDs cause an error; check the agent or pass the actual ID.
 Do not invent one. Example:

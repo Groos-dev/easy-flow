@@ -169,7 +169,7 @@ export default function MiniApp() {
         const opened = await api.openSessionWorkspace(session.agent, session.session)
         const notice = workspaceOpenNotice(opened)
         setOpenNotice(notice)
-        if (opened.manualWorkspaceSelection || notice) return
+        if (notice) return
       }
       // 已查看登记失败不阻断打开会话。
       if (acknowledgeOnOpen) acknowledge()
